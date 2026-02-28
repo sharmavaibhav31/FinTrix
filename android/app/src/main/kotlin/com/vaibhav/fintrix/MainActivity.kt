@@ -1,4 +1,4 @@
-package com.example.expensemanager
+package com.vaibhav.fintrix
 
 import io.flutter.embedding.android.FlutterActivity
 
