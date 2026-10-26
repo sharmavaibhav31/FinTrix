@@ -10,7 +10,6 @@ import 'package:expense_manager/widgets/spending_trend_chart.dart';
 import 'package:expense_manager/utils/theme.dart';
 import 'package:expense_manager/utils/storage_service.dart';
 import 'package:expense_manager/controllers/notification_controller.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 class DashboardTab extends StatefulWidget {
   const DashboardTab({super.key});
@@ -23,12 +22,11 @@ class _DashboardTabState extends State<DashboardTab> {
   final StorageService _storageService = StorageService();
   final authService = AuthService();
 
-  // Calculate dynamic financial health score
   Future<double> _calculateFinancialHealthScore(
     List<Expense> recentExpenses,
     double monthlyBudget,
   ) async {
-    if (recentExpenses.isEmpty) return 50.0; // Neutral score for no data
+    if (recentExpenses.isEmpty) return 50.0;
 
     final now = DateTime.now();
     final startOfMonth = DateTime(now.year, now.month, 1);
@@ -36,60 +34,39 @@ class _DashboardTabState extends State<DashboardTab> {
         .where((e) => e.date.isAfter(startOfMonth))
         .fold(0.0, (sum, e) => sum + e.amount);
 
-    double score = 50.0; // Base score
-
-    // Budget adherence (40% of score)
+    double score = 50.0;
     if (monthlyBudget > 0) {
       final budgetRatio = monthlyExpenses / monthlyBudget;
-      if (budgetRatio <= 0.8) {
-        score += 20; // Under budget
-      } else if (budgetRatio <= 1.0) {
-        score += 15; // Within budget
-      } else if (budgetRatio <= 1.2) {
-        score += 5; // Slightly over
-      } else {
-        score -= 10; // Significantly over
-      }
+      if (budgetRatio <= 0.8) score += 20;
+      else if (budgetRatio <= 1.0) score += 15;
+      else if (budgetRatio <= 1.2) score += 5;
+      else score -= 10;
     }
 
-    // Spending consistency (30% of score)
     final last7Days = now.subtract(const Duration(days: 7));
     final weeklyExpenses = recentExpenses
         .where((e) => e.date.isAfter(last7Days))
         .fold(0.0, (sum, e) => sum + e.amount);
     
     if (monthlyExpenses > 0) {
-      final weeklyRatio = weeklyExpenses / (monthlyExpenses / 4.3); // 4.3 weeks per month
-      if (weeklyRatio >= 0.8 && weeklyRatio <= 1.2) {
-        score += 15; // Consistent spending
-      } else if (weeklyRatio >= 0.6 && weeklyRatio <= 1.4) {
-        score += 10; // Moderately consistent
-      } else {
-        score += 5; // Somewhat consistent
-      }
+      final weeklyRatio = weeklyExpenses / (monthlyExpenses / 4.3);
+      if (weeklyRatio >= 0.8 && weeklyRatio <= 1.2) score += 15;
+      else if (weeklyRatio >= 0.6 && weeklyRatio <= 1.4) score += 10;
+      else score += 5;
     }
 
-    // Category diversity (20% of score)
     final categories = recentExpenses.map((e) => e.category).toSet().length;
-    if (categories >= 5) {
-      score += 10; // Good diversity
-    } else if (categories >= 3) {
-      score += 5; // Moderate diversity
-    }
+    if (categories >= 5) score += 10;
+    else if (categories >= 3) score += 5;
 
-    // Recent activity (10% of score)
     final lastTransaction = recentExpenses.isNotEmpty 
         ? recentExpenses.first.date 
         : now.subtract(const Duration(days: 30));
     final daysSinceLastTransaction = now.difference(lastTransaction).inDays;
     
-    if (daysSinceLastTransaction <= 3) {
-      score += 5; // Very recent activity
-    } else if (daysSinceLastTransaction <= 7) {
-      score += 3; // Recent activity
-    } else if (daysSinceLastTransaction <= 14) {
-      score += 1; // Somewhat recent
-    }
+    if (daysSinceLastTransaction <= 3) score += 5;
+    else if (daysSinceLastTransaction <= 7) score += 3;
+    else if (daysSinceLastTransaction <= 14) score += 1;
 
     return score.clamp(0.0, 100.0);
   }
@@ -104,148 +81,25 @@ class _DashboardTabState extends State<DashboardTab> {
   }
 
   void _showScoreBreakdownDialog(BuildContext context, double score) {
-    final scoreColor = score >= 80 
-        ? AppColors.success 
-        : score >= 60 
-            ? AppColors.warning 
-            : AppColors.error;
+    final scoreColor = score >= 80 ? AppColors.success : score >= 60 ? AppColors.warning : AppColors.error;
     
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: scoreColor,
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            const SizedBox(width: 12),
-            const Text('Financial Health Score Guide'),
-          ],
-        ),
+        title: const Text('Financial Health Score Guide'),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Current Score
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: scoreColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Your Current Score:', style: TextStyle(fontWeight: FontWeight.bold)),
-                    Text(
-                      '${score.toStringAsFixed(0)}/100',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: scoreColor,
-                        fontSize: 18,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              
-              // Score Ranges
-              const Text('Score Ranges:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 8),
-              _buildScoreRangeItem('90-100', AppColors.success, 'Excellent - Outstanding financial management'),
-              _buildScoreRangeItem('80-89', AppColors.success, 'Great - Strong financial habits'),
-              _buildScoreRangeItem('70-79', AppColors.warning, 'Good - Consistent spending patterns'),
-              _buildScoreRangeItem('60-69', AppColors.warning, 'Fair - Room for improvement'),
-              _buildScoreRangeItem('50-59', AppColors.error, 'Poor - Needs attention'),
-              _buildScoreRangeItem('0-49', AppColors.error, 'Critical - Immediate action required'),
-              
-              const SizedBox(height: 16),
-              
-              // Scoring Factors
-              const Text('How Your Score is Calculated:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 8),
-              _buildFactorItem('Budget Adherence (40%)', 'How well you stick to your monthly budget'),
-              _buildFactorItem('Spending Consistency (30%)', 'Regularity of your weekly vs monthly spending'),
-              _buildFactorItem('Category Diversity (20%)', 'Variety in your expense categories'),
-              _buildFactorItem('Recent Activity (10%)', 'How recently you\'ve been tracking expenses'),
-              
-              const SizedBox(height: 16),
-              
-              // Tips
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('💡 Tips to Improve:', style: TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    const Text('• Set and stick to a monthly budget'),
-                    const Text('• Track expenses regularly'),
-                    const Text('• Maintain consistent spending patterns'),
-                    const Text('• Diversify your expense categories'),
-                  ],
-                ),
-              ),
+               const Text('Your Score is calculated based on budget adherence, consistency, and tracking frequency.'),
+               const SizedBox(height: 16),
+               Text('Current Score: ${score.toStringAsFixed(0)}/100', style: TextStyle(color: scoreColor, fontWeight: FontWeight.bold, fontSize: 18)),
             ],
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Got it!'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildScoreRangeItem(String range, Color color, String description) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          Container(
-            width: 12,
-            height: 12,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(6),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text('$range: $description', style: const TextStyle(fontSize: 12)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFactorItem(String title, String description) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('• ', style: TextStyle(fontWeight: FontWeight.bold)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
-                Text(description, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-              ],
-            ),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
         ],
       ),
     );
@@ -258,334 +112,238 @@ class _DashboardTabState extends State<DashboardTab> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(left: 24, right: 24, top: 24, bottom: MediaQuery.of(ctx).viewInsets.bottom + 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: controller, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Monthly Budget (₹)')),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () async {
+                await _storageService.saveSetting('monthly_budget', double.tryParse(controller.text) ?? 0.0);
+                Navigator.pop(ctx);
+                setState(() {});
+              },
+              child: const Text('Save Budget'),
+            ),
+          ],
+        ),
       ),
-      builder: (ctx) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 16,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Set Monthly Budget', style: Theme.of(ctx).textTheme.headlineMedium),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Budget amount (₹)',
-                ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    final value = double.tryParse(controller.text.trim()) ?? 0.0;
-                    await _storageService.saveSetting('monthly_budget', value);
-                    if (mounted) Navigator.pop(ctx);
-                    if (mounted) setState(() {});
-                  },
-                  child: const Text('Save'),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final expenseController = Provider.of<ExpenseController>(context);
-    final notificationController = Provider.of<NotificationController>(context);
-    final user = authService.getCurrentUserDetails();
     final theme = Theme.of(context);
-
-    // Check budget alerts whenever expenses change
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      notificationController.checkBudgetAlerts(expenseController.expenses);
-    });
+    final isWeb = MediaQuery.of(context).size.width > 900;
 
     final totalExpenses = expenseController.getTotalExpenses();
     final expensesByCategory = expenseController.getExpensesByCategory();
     final recentExpenses = expenseController.getRecentExpenses(days: 30);
     final dailyExpenses = expenseController.getDailyExpenses(days: 7);
 
-    if (expenseController.isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    if (expenseController.isLoading) return const Center(child: CircularProgressIndicator());
 
-    return RefreshIndicator(
-      onRefresh: () => expenseController.loadExpenses(),
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(isWeb ? 24 : 16),
+      child: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 1400),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Greeting
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: theme.colorScheme.primary,
-                      radius: 24,
-                      child: Text(
+              _buildHeader(theme),
+              const SizedBox(height: 24),
+              if (isWeb)
+                _buildWebLayout(totalExpenses, recentExpenses, expensesByCategory, dailyExpenses, theme)
+              else
+                _buildMobileLayout(totalExpenses, recentExpenses, expensesByCategory, dailyExpenses, theme),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-                      (authService.currentUsername())?.substring(0, 1) ?? 'U',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+  Widget _buildHeader(ThemeData theme) {
+    return Row(
+      children: [
+        CircleAvatar(
+          backgroundColor: theme.colorScheme.primary,
+          radius: 28,
+          child: Text(
+            (authService.currentUsername())?.substring(0, 1).toUpperCase() ?? 'U',
+            style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Hello, ${authService.currentUsername() ?? "User"} 👋', style: theme.textTheme.headlineMedium),
+            Text('Here is what\'s happening with your money.', style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWebLayout(double total, List<Expense> recent, Map<ExpenseCategory, double> categories, Map<String, double> daily, ThemeData theme) {
+    return Column(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 2,
+              child: Column(
+                children: [
+                  FutureBuilder<dynamic>(
+                    future: _storageService.getSetting('monthly_budget', 0.0),
+                    builder: (context, snapshot) => ExpenseSummaryCard(
+                      totalExpenses: total,
+                      recentExpenses: recent,
+                      monthlyBudget: snapshot.data ?? 0.0,
                     ),
-                    const SizedBox(width: 16),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+                  const SizedBox(height: 24),
+                  _buildChartsSection(categories, daily, theme),
+                ],
+              ),
+            ),
+            const SizedBox(width: 24),
+            Expanded(
+              flex: 1,
+              child: Column(
+                children: [
+                  _buildHealthScoreSection(recent, theme),
+                  const SizedBox(height: 24),
+                  _buildRecentTransactionsSection(recent, theme),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobileLayout(double total, List<Expense> recent, Map<ExpenseCategory, double> categories, Map<String, double> daily, ThemeData theme) {
+    return Column(
+      children: [
+        FutureBuilder<dynamic>(
+          future: _storageService.getSetting('monthly_budget', 0.0),
+          builder: (context, snapshot) => ExpenseSummaryCard(
+            totalExpenses: total,
+            recentExpenses: recent,
+            monthlyBudget: snapshot.data ?? 0.0,
+          ),
+        ),
+        const SizedBox(height: 16),
+        _buildHealthScoreSection(recent, theme),
+        const SizedBox(height: 16),
+        _buildChartsSection(categories, daily, theme),
+        const SizedBox(height: 16),
+        _buildRecentTransactionsSection(recent, theme),
+      ],
+    );
+  }
+
+  Widget _buildHealthScoreSection(List<Expense> recent, ThemeData theme) {
+    return FutureBuilder<dynamic>(
+      future: _storageService.getSetting('monthly_budget', 0.0),
+      builder: (context, budgetSnapshot) {
+        return FutureBuilder<double>(
+          future: _calculateFinancialHealthScore(recent, budgetSnapshot.data ?? 0.0),
+          builder: (context, scoreSnapshot) {
+            final score = scoreSnapshot.data ?? 0.0;
+            final scoreColor = score >= 80 ? AppColors.success : score >= 60 ? AppColors.warning : AppColors.error;
+            return Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Welcome back,',
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        Text(
-                          user[2],
-                          style: theme.textTheme.titleLarge,
-                        ),
+                        const Text('Financial Health', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        Text('${score.toStringAsFixed(0)}%', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: scoreColor)),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(value: score / 100, minHeight: 8, borderRadius: BorderRadius.circular(4), valueColor: AlwaysStoppedAnimation(scoreColor)),
+                    const SizedBox(height: 12),
+                    Text(_getScoreDescription(score), style: theme.textTheme.bodySmall),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(child: OutlinedButton(onPressed: () => Navigator.pushNamed(context, '/ai'), child: const Text('AI Insights'))),
+                        const SizedBox(width: 8),
+                        Expanded(child: ElevatedButton(onPressed: () => _openSetBudgetSheet(context), child: const Text('Set Budget'))),
                       ],
                     ),
                   ],
                 ),
               ),
+            );
+          },
+        );
+      },
+    );
+  }
 
-              // Expense Summary Card with budget support
-              FutureBuilder<dynamic>(
-                future: _storageService.getSetting('monthly_budget', 0.0),
-                builder: (context, snapshot) {
-                  final budgetValue = (snapshot.data is double) ? snapshot.data as double : 0.0;
-                  return ExpenseSummaryCard(
-                    totalExpenses: totalExpenses,
-                    recentExpenses: recentExpenses,
-                    monthlyBudget: budgetValue,
-                  );
-                },
+  Widget _buildChartsSection(Map<ExpenseCategory, double> categories, Map<String, double> daily, ThemeData theme) {
+    return Row(
+      children: [
+        Expanded(
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Spending Trend', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 16),
+                  SizedBox(height: 200, child: SpendingTrendChart(dailyExpenses: daily)),
+                ],
               ),
-              const SizedBox(height: 16),
-
-              // Financial Health Score + AI Insights + Set Budget
-              FutureBuilder<dynamic>(
-                future: _storageService.getSetting('monthly_budget', 0.0),
-                builder: (context, budgetSnapshot) {
-                  final budgetValue = (budgetSnapshot.data is double) ? budgetSnapshot.data as double : 0.0;
-                  
-                  return FutureBuilder<double>(
-                    future: _calculateFinancialHealthScore(recentExpenses, budgetValue),
-                    builder: (context, scoreSnapshot) {
-                      final score = scoreSnapshot.data ?? 50.0;
-                      final scoreColor = score >= 80 
-                          ? AppColors.success 
-                          : score >= 60 
-                              ? AppColors.warning 
-                              : AppColors.error;
-                      
-                      return Card(
-                        elevation: 2,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'Financial Health Score',
-                                    style: theme.textTheme.titleLarge,
-                                  ),
-                                  Text(
-                                    '${score.toStringAsFixed(0)}/100',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      color: scoreColor,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              GestureDetector(
-                                onTap: () => _showScoreBreakdownDialog(context, score),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                  child: Column(
-                                    children: [
-                                      LinearProgressIndicator(
-                                        value: score / 100,
-                                        minHeight: 10,
-                                        borderRadius: const BorderRadius.all(Radius.circular(8)),
-                                        backgroundColor: theme.colorScheme.surface.withOpacity(0.5),
-                                        valueColor: AlwaysStoppedAnimation<Color>(scoreColor),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Tap for details',
-                                        style: theme.textTheme.bodySmall?.copyWith(
-                                          color: AppColors.textSecondary,
-                                          fontStyle: FontStyle.italic,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                _getScoreDescription(score),
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: OutlinedButton.icon(
-                                      onPressed: () {
-                                        Navigator.of(context).pushNamed('/ai');
-                                      },
-                                      icon: const Icon(Icons.psychology_outlined),
-                                      label: const Text('Get AI Insights'),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: () => _openSetBudgetSheet(context),
-                              icon: const Icon(Icons.savings_outlined),
-                              label: const Text('Set Budget'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: () {
-                            Navigator.pushNamed(context, '/swadeshi');
-                          },
-                          icon: const Icon(Icons.flag, color: Colors.orange),
-                          label: const Text('Swadeshi Meter'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.orange,
-                            side: const BorderSide(color: Colors.orange),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                        ),
-                      ),
-                                ],
-                              )
-                            //],
-                          //),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-
-              // Spending Trend Chart
-              Card(
-                elevation: 2,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Spending Trend',
-                            style: theme.textTheme.titleLarge,
-                          ),
-                          Text(
-                            'Last 7 days',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        height: 200,
-                        child: SpendingTrendChart(
-                          dailyExpenses: dailyExpenses,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Category Breakdown
-              Text(
-                'Spending by Category',
-                style: theme.textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Card(
-                elevation: 2,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: SizedBox(
-                    height: 240,
-                    child: CategoryBreakdownChart(
-                      expensesByCategory: expensesByCategory,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Recent Transactions
-              Text(
-                'Recent Transactions',
-                style: theme.textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              RecentTransactionsCard(
-                expenses: recentExpenses.take(5).toList(),
-              ),
-              const SizedBox(height: 80), // Extra space for FAB
-            ],
+            ),
           ),
         ),
-      ),
+        if (MediaQuery.of(context).size.width > 1200) const SizedBox(width: 24),
+        if (MediaQuery.of(context).size.width > 1200)
+          Expanded(
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('By Category', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    SizedBox(height: 200, child: CategoryBreakdownChart(expensesByCategory: categories)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildRecentTransactionsSection(List<Expense> recent, ThemeData theme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 8.0),
+          child: Text('Recent Transactions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        ),
+        RecentTransactionsCard(expenses: recent.take(6).toList()),
+      ],
     );
   }
 }

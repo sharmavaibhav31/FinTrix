@@ -9,7 +9,6 @@ import 'package:expense_manager/screens/literacy_hub_screen.dart';
 import 'package:expense_manager/screens/add_expense_screen.dart';
 import 'package:expense_manager/screens/profile_settings_screen.dart';
 import 'package:expense_manager/screens/notifications_screen.dart';
-//import 'package:expense_manager/controllers/auth_controller.dart'
 import 'package:expense_manager/controllers/expense_controller.dart';
 import 'package:expense_manager/controllers/notification_controller.dart';
 import 'package:expense_manager/utils/theme.dart';
@@ -20,12 +19,23 @@ Future<void> main() async {
 
   final currencyProvider = CurrencyProvider();
   await currencyProvider.loadCurrencyCode();
-  await dotenv.load(fileName: ".env");
+  
+  try {
+    await dotenv.load(fileName: ".env");
+  } catch (e) {
+    debugPrint("Warning: .env file not found.");
+  }
 
-  await Supabase.initialize(
-    url: dotenv.env['SUPABASE_URL']!,
-    anonKey: dotenv.env['ANON_KEY']!,
-  );
+  try {
+    final url = dotenv.env['SUPABASE_URL'];
+    final anonKey = dotenv.env['ANON_KEY'];
+    
+    if (url != null && anonKey != null) {
+      await Supabase.initialize(url: url, anonKey: anonKey);
+    }
+  } catch (e) {
+    debugPrint("Supabase init failed: $e. Using mock mode.");
+  }
 
   runApp(
     MultiProvider(
@@ -54,7 +64,6 @@ class MyApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: themeController.isDarkMode ? ThemeMode.dark : ThemeMode.light,
       home: const AuthGate(),
-
       routes: {
         '/ai': (_) => const AIMentorScreen(),
         '/hub': (_) => const LiteracyHubScreen(),

@@ -1,5 +1,6 @@
 import 'package:expense_manager/screens/home_screen.dart';
 import 'package:expense_manager/screens/login_screen.dart';
+import 'package:expense_manager/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -8,6 +9,11 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Check if we are in mock login mode first
+    if (AuthService.isMockLoggedIn) {
+      return const HomeScreen();
+    }
+
     return StreamBuilder(
       stream: Supabase.instance.client.auth.onAuthStateChange,
       builder: (context, snapshot) {
@@ -20,9 +26,9 @@ class AuthGate extends StatelessWidget {
         final session = snapshot.hasData ? snapshot.data!.session : null;
 
         if (session != null) {
-          return HomeScreen();
+          return const HomeScreen();
         } else {
-          return LoginScreen();
+          return const LoginScreen();
         }
       },
     );
