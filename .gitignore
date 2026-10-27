@@ -49,5 +49,8 @@ app.*.map.json
 PersonalFinanceTracker/
 
 
-#Enviroment files
+#Environment files & signing keys
 *.env
+android/key.properties
+*.jks
+*.keystore
