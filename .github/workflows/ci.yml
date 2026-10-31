@@ -21,3 +21,4 @@ jobs:
         run: dart analyze --fatal-infos
       - name: Run unit & widget tests
         run: flutter test
+

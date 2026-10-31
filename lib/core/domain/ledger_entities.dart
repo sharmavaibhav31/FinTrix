@@ -109,3 +109,4 @@ class AccountBalanceCalculator {
     return total;
   }
 }
+

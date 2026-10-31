@@ -9,3 +9,4 @@ if grep -q "android.permission.INTERNET" "$MANIFEST_MAIN"; then
 fi
 
 echo "PASS: No INTERNET permission in $MANIFEST_MAIN"
+

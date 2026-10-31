@@ -136,3 +136,4 @@ extension AppThemeX on BuildContext {
       Theme.of(this).extension<AppThemeExtension>()?.tokens ??
       AppColorTokens.light;
 }
+

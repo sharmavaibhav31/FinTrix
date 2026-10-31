@@ -80,3 +80,4 @@ class AppMotion {
   static const Duration normal = Duration(milliseconds: 250);
   static const Curve standard = Curves.easeOutCubic;
 }
+

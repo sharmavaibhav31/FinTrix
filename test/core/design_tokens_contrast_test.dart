@@ -41,3 +41,4 @@ void main() {
     checkPalette('Dark', AppColorTokens.dark);
   });
 }
+

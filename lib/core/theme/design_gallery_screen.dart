@@ -140,3 +140,4 @@ class _DesignGalleryScreenState extends State<DesignGalleryScreen> {
     );
   }
 }
+

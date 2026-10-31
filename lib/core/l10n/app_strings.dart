@@ -39,3 +39,4 @@ class AppStrings {
   static const String hideAmounts = 'Hide amounts';
   static const String showAmounts = 'Show amounts';
 }
+
