@@ -29,6 +29,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      fontFamily: 'Inter',
       colorScheme: scheme,
       scaffoldBackgroundColor: tokens.background,
       dividerColor: tokens.hairline,
@@ -79,14 +80,14 @@ class AppTheme {
       ),
       textTheme: TextTheme(
         displaySmall: amountStyle.copyWith(
-          fontFamily: 'serif',
+          fontFamily: 'Fraunces',
           fontSize: 32,
           fontWeight: FontWeight.w600,
           color: tokens.text,
           letterSpacing: -0.5,
         ),
         headlineSmall: amountStyle.copyWith(
-          fontFamily: 'serif',
+          fontFamily: 'Fraunces',
           fontSize: 22,
           fontWeight: FontWeight.w600,
           color: tokens.text,

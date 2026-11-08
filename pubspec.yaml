@@ -16,7 +16,6 @@ dependencies:
   intl: ^0.20.2
   uuid: ^4.2.1
   crypto: ^3.0.6
-  provider: ^6.1.5
 
 dev_dependencies:
   flutter_test:
@@ -27,3 +26,11 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logo.png
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-SemiBold.ttf
+          weight: 600

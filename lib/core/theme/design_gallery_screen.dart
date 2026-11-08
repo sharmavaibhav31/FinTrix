@@ -94,14 +94,22 @@ class _DesignGalleryScreenState extends State<DesignGalleryScreen> {
             children: [
               Expanded(
                 child: FilledButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text(AppStrings.addTransaction)),
+                    );
+                  },
                   child: const Text(AppStrings.addTransaction),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text(AppStrings.pasteMessage)),
+                    );
+                  },
                   child: const Text(AppStrings.pasteMessage),
                 ),
               ),
