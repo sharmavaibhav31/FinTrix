@@ -22,6 +22,21 @@ void main() {
       expect(febNonLeap.start, DateTime(2026, 2, 28));
       expect(febNonLeap.end.month, 3);
       expect(febNonLeap.end.day, 30);
+
+      // Pay day 29 and 30 in short months
+      final nov30 = CycleDateCalculator.cycleForDate(
+        DateTime(2026, 11, 30),
+        payDay: 30,
+      );
+      expect(nov30.start, DateTime(2026, 11, 30));
+      expect(nov30.end, DateTime(2026, 12, 29, 23, 59, 59, 999));
+
+      final feb29NonLeap = CycleDateCalculator.cycleForDate(
+        DateTime(2026, 2, 28),
+        payDay: 29,
+      );
+      expect(feb29NonLeap.start, DateTime(2026, 2, 28));
+      expect(feb29NonLeap.end, DateTime(2026, 3, 28, 23, 59, 59, 999));
     });
 
     test('midnight on cycle start belongs to new cycle', () {
