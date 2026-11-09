@@ -651,3 +651,4 @@ class FintrixState extends ChangeNotifier {
     return activeAccounts.isNotEmpty ? activeAccounts.first.id : 'acc_bank_primary';
   }
 }
+

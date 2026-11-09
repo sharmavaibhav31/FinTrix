@@ -90,3 +90,4 @@ class LegacyMigrationRunner {
     return 'cat_other';
   }
 }
+

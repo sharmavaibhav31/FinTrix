@@ -53,3 +53,4 @@ Updated: 2026-11-09
 | NFR-08 | P0 | No INTERNET permission | Done | Verified by `scripts/check_release_manifest.sh` |
 | NFR-09 | P0 | WCAG AA contrast, 48dp targets, screen-reader labels | Done | `design_tokens_contrast_test.dart` + `Semantics` |
 | NFR-10 | P0 | Colour is never the only signal | Done | Signs, icons, and text labels everywhere |
+

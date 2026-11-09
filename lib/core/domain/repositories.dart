@@ -52,3 +52,4 @@ abstract class LedgerRepository {
 
   Future<void> clearAllData();
 }
+

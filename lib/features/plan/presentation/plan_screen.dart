@@ -657,3 +657,4 @@ class _DailySpendChartPainter extends CustomPainter {
         oldDelegate.lineColor != lineColor;
   }
 }
+
