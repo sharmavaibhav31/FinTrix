@@ -43,11 +43,15 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/build/
 
 
 #The actual folder
 PersonalFinanceTracker/
 
 
-#Enviroment files
+#Environment files & signing keys
 *.env
+android/key.properties
+*.jks
+*.keystore
